@@ -16,12 +16,27 @@ public class Usuario {
     public Usuario() {}
 
     public Usuario(String nome, String login, String senha, PerfilUsuario perfil) {
+        if (nome == null || nome.isEmpty() || login == null || login.isEmpty() || senha == null) {
+            throw new IllegalArgumentException("Dados inválidos");
+        }
         this.idUsuario = ++contador;
         this.nome = nome;
         this.login = login;
         this.senha = senha;
         this.ativo = true;
         this.perfil = perfil;
+    }
+
+    public void mudarSenha(String senha) {
+        this.senha = senha;
+    }
+
+    public void ativar() {
+        this.ativo = true;
+    }
+
+    public void desativar() {
+        this.ativo = false;
     }
 
     public Long getIdUsuario() {
@@ -32,10 +47,6 @@ public class Usuario {
         return nome;
     }
 
-    public void setNome(String nome) {
-        this.nome = nome;
-    }
-
     public String getLogin() {
         return login;
     }
@@ -44,16 +55,8 @@ public class Usuario {
         return senha;
     }
 
-    public void setSenha(String senha) {
-        this.senha = senha;
-    }
-
     public boolean isAtivo() {
         return ativo;
-    }
-
-    public void setAtivo(boolean ativo) {
-        this.ativo = ativo;
     }
 
     public PerfilUsuario getPerfil() {
