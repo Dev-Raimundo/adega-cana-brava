@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 public class Locacao {
     private static long contador = 0;
@@ -25,37 +26,93 @@ public class Locacao {
     public Locacao() {}
 
     public Locacao(Usuario usuario, Cliente cliente, LocalDateTime dataDevolucaoPrevista) {
+        if (usuario == null || cliente == null || dataDevolucaoPrevista == null) {
+            throw new IllegalArgumentException("Usuário, cliente e data prevista são obrigatórios.");
+        }
+        LocalDateTime agora = LocalDateTime.now();
+        if (dataDevolucaoPrevista.isBefore(agora)) {
+            throw new IllegalArgumentException("A data de devolução prevista não pode ser anterior à retirada.");
+        }
         this.idLocacao = ++contador;
         this.usuario = usuario;
         this.cliente = cliente;
         this.dataDevolucaoPrevista = dataDevolucaoPrevista;
-        this.dataRetirada = LocalDateTime.now();
+        this.dataRetirada = agora;
         this.valorMulta = BigDecimal.ZERO;
+        this.valorTotalLocacao = BigDecimal.ZERO;
         this.statusLocacao = StatusLocacao.EM_ANDAMENTO;
     }
 
-    public Long getIdLocacao() {
-        return idLocacao;
+    private BigDecimal calcularSubtotal() {
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (ItemLocavel itemLocavel : itens) {
+            subtotal = subtotal.add(itemLocavel.getSubTotal());
+        }
+        return subtotal;
     }
 
-    public LocalDateTime getDataRetirada() {
-        return dataRetirada;
+    private void recalcularValorTotalLocacao() {
+        BigDecimal total = calcularSubtotal();
+        if (this.valorMulta.compareTo(BigDecimal.ZERO) > 0) {
+            total = total.add(this.valorMulta);
+        }
+        this.valorTotalLocacao = total;
     }
 
-    public LocalDateTime getDataDevolucaoPrevista() {
-        return dataDevolucaoPrevista;
+    public void aplicarMulta(BigDecimal multa) {
+        if (multa == null || multa.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("A multa não pode ser nula ou negativa.");
+        }
+        this.valorMulta = multa;
+        recalcularValorTotalLocacao();
     }
 
-    public void setDataDevolucaoPrevista(LocalDateTime dataDevolucaoPrevista) {
-        this.dataDevolucaoPrevista = dataDevolucaoPrevista;
+    public void adicionarItemLocavel(ItemLocavel itemLocavel) {
+        validarLocacaoAberta();
+        if (itemLocavel == null) {
+            throw new IllegalArgumentException("Item não pode ser nulo.");
+        }
+        this.itens.add(itemLocavel);
+        recalcularValorTotalLocacao();
     }
 
-    public LocalDateTime getDataDevolucaoReal() {
-        return dataDevolucaoReal;
+    public void removerItemLocavel(ItemLocavel itemLocavel) {
+        validarLocacaoAberta();
+        this.itens.remove(itemLocavel);
+        recalcularValorTotalLocacao();
     }
 
-    public void setDataDevolucaoReal(LocalDateTime dataDevolucaoReal) {
-        this.dataDevolucaoReal = dataDevolucaoReal;
+    public void registrarDevolucao(LocalDateTime dataDevolucao) {
+        if (dataDevolucao == null) {
+            throw new IllegalArgumentException("A data de devolução não pode ser nula.");
+        }
+        if (dataDevolucao.isBefore(dataRetirada)) {
+            throw new IllegalArgumentException("A data de devolução não pode ser anterior a data de retirada.");
+        }
+        if (itens.isEmpty()) {
+            throw  new IllegalArgumentException("Nenhum ItemLocavel encontrado.");
+        }
+        this.dataDevolucaoReal = dataDevolucao;
+        this.statusLocacao = StatusLocacao.DEVOLVIDO;
+    }
+
+    private void validarLocacaoAberta() {
+        if (this.statusLocacao == StatusLocacao.DEVOLVIDO) {
+            throw new IllegalStateException("Não é possivel alterar uma locação já finalizada");
+        }
+    }
+
+    public void marcarComoAtrasada() {
+        validarLocacaoAberta();
+        this.statusLocacao = StatusLocacao.ATRASADO;
+    }
+
+    public Usuario getUsuario() {
+        return usuario;
+    }
+
+    public Cliente getCliente() {
+        return cliente;
     }
 
     public List<ItemLocavel> getItens() {
@@ -74,8 +131,16 @@ public class Locacao {
         return statusLocacao;
     }
 
-    public void setStatusLocacao(StatusLocacao statusLocacao) {
-        this.statusLocacao = statusLocacao;
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        Locacao locacao = (Locacao) o;
+        return Objects.equals(idLocacao, locacao.idLocacao);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(idLocacao);
     }
 
     @Override

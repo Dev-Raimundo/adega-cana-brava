@@ -38,7 +38,7 @@ public class Venda {
     public void adicionarItemConsumivel(ItemConsumivel itemConsumivel) {
         validarVendaAberta();
         if (itemConsumivel == null) {
-            throw new IllegalArgumentException("item ão pode ser nulo.");
+            throw new IllegalArgumentException("Item não pode ser nulo.");
         }
         this.itens.add(itemConsumivel);
         recalcularValorTotal();
