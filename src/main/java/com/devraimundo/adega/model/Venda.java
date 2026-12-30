@@ -35,6 +35,87 @@ public class Venda {
         this.statusVenda = StatusVenda.AGUARDANDO_PAGAMENTO;
     }
 
+    public void adicionarItemConsumivel(ItemConsumivel itemConsumivel) {
+        validarVendaAberta();
+        if (itemConsumivel == null) {
+            throw new IllegalArgumentException("item ão pode ser nulo.");
+        }
+        this.itens.add(itemConsumivel);
+        recalcularValorTotal();
+    }
+
+    public void removerItemConsumivel(ItemConsumivel itemConsumivel) {
+        validarVendaAberta();
+        this.itens.remove(itemConsumivel);
+        recalcularValorTotal();
+    }
+
+    private BigDecimal calcularSubtotal() {
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (ItemConsumivel itemConsumivel : this.itens) {
+            subtotal = subtotal.add(itemConsumivel.getSubTotal());
+        }
+        return subtotal;
+    }
+
+    private void recalcularValorTotal() {
+        BigDecimal total = calcularSubtotal();
+        if (this.desconto != null && this.desconto.compareTo(BigDecimal.ZERO) > 0) {
+            total = total.subtract(this.desconto);
+        }
+        if (total.compareTo(BigDecimal.ZERO) < 0) {
+            total = BigDecimal.ZERO;
+        }
+        this.valorTotal = total;
+    }
+
+    public void aplicarDesconto(BigDecimal desconto) {
+        validarVendaAberta();
+        if (this.desconto == null || desconto.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Desconto inválido");
+        }
+        if (desconto.compareTo(calcularSubtotal()) > 0) {
+            throw new IllegalArgumentException("O desconto não pode ser maior que o subtotal da venda.");
+        }
+        this.desconto = desconto;
+        recalcularValorTotal();
+    }
+
+    public void vincularClienteFiado(Cliente cliente) {
+        validarVendaAberta();
+        if (cliente == null) {
+            throw new IllegalArgumentException("Cliente inválido.");
+        }
+        if (cliente.isBloqueado()){
+            throw new IllegalStateException("Cliente bloqueado: venda no fiado não permitida");
+        }
+        this.cliente = cliente;
+        this.formaPagamento = FormaPagamento.FIADO;
+    }
+
+    private void validarVendaAberta() {
+        if (this.statusVenda != StatusVenda.AGUARDANDO_PAGAMENTO) {
+            throw new IllegalStateException("Não é possivel alterar uma venda já concluída ou cancelada");
+        }
+    }
+
+    public void concluirVenda() {
+        validarVendaAberta();
+        if (this.itens.isEmpty()) {
+            throw new IllegalArgumentException("Não é possivel concluir uma venda sem itens");
+        }
+        if (this.formaPagamento == FormaPagamento.FIADO && this.cliente == null) {
+            throw new IllegalStateException("Vendas na modalidade FIADO exigem um cliente vinculado");
+        }
+    }
+
+    public void cancelarVenda() {
+        if (this.statusVenda == StatusVenda.CANCELADA) {
+            throw new IllegalStateException("Está venda já se encontra cancelada");
+        }
+        this.statusVenda = StatusVenda.CANCELADA;
+    }
+
     public Long getIdVenda() {
         return idVenda;
     }
@@ -81,10 +162,6 @@ public class Venda {
 
     public StatusVenda getStatusVenda() {
         return statusVenda;
-    }
-
-    public void setStatusVenda(StatusVenda statusVenda) {
-        this.statusVenda = statusVenda;
     }
 
     @Override
