@@ -14,12 +14,53 @@ public abstract class Produto {
     public Produto() {}
 
     public Produto(String nome, String categoria, int quantidadeEstoque, int quantidadeMinima) {
+        if (nome == null || categoria == null || categoria.isBlank()) {
+            throw new IllegalArgumentException("Nome e categoria são obrigatórios.");
+        }
+        if (quantidadeEstoque < 0 || quantidadeMinima < 0) {
+            throw new IllegalArgumentException("Estoque e quantidade mínima não podem ser negativos.");
+        }
         this.idProduto = ++contador;
         this.nome = nome;
         this.categoria = categoria;
         this.quantidadeEstoque = quantidadeEstoque;
         this.quantidadeMinima = quantidadeMinima;
         this.ativo = true;
+    }
+
+    public void darBaixaEstoque(int quantidadeEstoque) {
+        if (!isAtivo()) {
+            throw new IllegalStateException("Produto inativo não pode ser movimentado.");
+        }
+        if (quantidadeEstoque <= 0) {
+            throw new IllegalArgumentException("Quantidade informada deve ser maior que zero.");
+        }
+        if (quantidadeEstoque > this.quantidadeEstoque) {
+            throw new IllegalStateException("Estoque insuficiente. Disponível: " + this.quantidadeEstoque);
+        }
+        this.quantidadeEstoque -= quantidadeEstoque;
+    }
+
+    public boolean isEstoqueBaixo() {
+        return this.quantidadeEstoque <= this.quantidadeMinima;
+    }
+
+    public void reporEstoque(int quantidadeEstoque) {
+        if (!isAtivo()) {
+            throw new IllegalStateException("Não é possível repor estoque de um produto inativo. Ative-o primeiro.");
+        }
+        if (quantidadeEstoque <= 0) {
+            throw new IllegalArgumentException("Para repor estoque a quantidade informada deve ser maior que zero.");
+        }
+        this.quantidadeEstoque += quantidadeEstoque;
+    }
+
+    public void ativar() {
+        this.ativo = true;
+    }
+
+    public void inativar() {
+        this.ativo = false;
     }
 
     public Long getIdProduto() {
@@ -31,10 +72,16 @@ public abstract class Produto {
     }
 
     public void setNome(String nome) {
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("O nome não pode ser vazio.");
+        }
         this.nome = nome;
     }
 
     public String getCategoria() {
+        if (categoria == null || categoria.isBlank()) {
+            throw new IllegalArgumentException("A categoria não pode ser vazia.");
+        }
         return categoria;
     }
 
@@ -46,24 +93,19 @@ public abstract class Produto {
         return quantidadeEstoque;
     }
 
-    public void setQuantidadeEstoque(int quantidadeEstoque) {
-        this.quantidadeEstoque = quantidadeEstoque;
-    }
-
     public int getQuantidadeMinima() {
         return quantidadeMinima;
     }
 
     public void setQuantidadeMinima(int quantidadeMinima) {
+        if (quantidadeMinima < 0) {
+            throw new IllegalArgumentException("A quantidade informada não pode ser negativa.");
+        }
         this.quantidadeMinima = quantidadeMinima;
     }
 
     public boolean isAtivo() {
         return ativo;
-    }
-
-    public void setAtivo(boolean ativo) {
-        this.ativo = ativo;
     }
 
     @Override
