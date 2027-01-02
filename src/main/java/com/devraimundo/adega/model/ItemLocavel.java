@@ -12,8 +12,21 @@ public class ItemLocavel {
     public ItemLocavel() {}
 
     public ItemLocavel(ProdutoLocavel produtoLocavel, int quantidade) {
+        if (produtoLocavel == null) {
+            throw new IllegalArgumentException("produtoLocavel nao pode ser nulo.");
+        }
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException("Quantidade não pode ser 0 ou negativo.");
+        }
+
         this.produtoLocavel = produtoLocavel;
         this.quantidade = quantidade;
+    }
+
+    public void registrarDevolucaoItem(int quantidadeDevolvida) {
+        if (quantidadeDevolvida >= 0 && quantidadeDevolvida <= this.quantidade) {
+            this.quantidadeDevolvida = quantidadeDevolvida;
+        }
     }
 
     public ProdutoLocavel getProdutoLocavel() {
@@ -28,16 +41,8 @@ public class ItemLocavel {
         return quantidade;
     }
 
-    public void setQuantidade(int quantidade) {
-        this.quantidade = quantidade;
-    }
-
     public int getQuantidadeDevolvida() {
         return quantidadeDevolvida;
-    }
-
-    public void setQuantidadeDevolvida(int quantidadeDevolvida) {
-        this.quantidadeDevolvida = quantidadeDevolvida;
     }
 
     public BigDecimal getSubTotal() {
